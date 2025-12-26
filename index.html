@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PRIVATE APK — حدس عدد</title>
+<style>
+/* ———————————————————————————————
+   متغیرهای ظاهری و رنگ‌ها
+——————————————————————————————— */
+:root{
+  /* رنگ‌های پس‌زمینه */
+  --bg:#000000;
+  --bg-blue:#00121f;   /* پس‌زمینه آبی تیره */
+  --bg-green:#00140f;  /* پس‌زمینه سبز تیره */
+  --bg-yellow:#1a1500; /* پس‌زمینه زرد متمایل به قهوه‌ای */
+
+  /* پنل‌ها و متن‌ها */
+  --panel:#0b0d14;
+  --panel2:#11131a;
+  --text:#e6f3ff;
+
+  /* آکنت‌ها */
+  --accent:#00f5ff;     /* آبی فیروزه‌ای */
+  --accent2:#00ff88;    /* سبز نئونی */
+  --accent3:#ffdd55;    /* زرد نئونی */
+
+  /* وضعیت‌ها */
+  --warn:#ffdd55;
+  --danger:#ff3b3b;
+  --good:#32ff7e;
+
+  /* سایه و حاشیه‌ها */
+  --shadow:0 12px 34px rgba(0,0,0,.5);
+  --borderA:rgba(0,245,255,.26);
+  --borderB:rgba(0,255,136,.22);
+}
+
+/* ———————————————————————————————
+   پایه و ساختار اسکرول
+——————————————————————————————— */
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Vazirmatn, IRANSans, Segoe UI, Roboto, sans-serif;
+  /* اسکرول عمودی فعال */
+  overflow-y:auto; overflow-x:hidden;
+}
+
+/* ———————————————————————————————
+   هدر و لوگو
+——————————————————————————————— */
+.header{
+  position:sticky;top:0;left:0;right:0;z-index:6;text-align:center;
+  padding:12px 0; backdrop-filter:blur(8px);
+}
+.logo{
+  display:inline-block;padding:8px 18px;border-radius:14px;
+  font-weight:900;letter-spacing:.8px;font-size:28px;
+  background:linear-gradient(90deg,#00f5ff,#00ff88,#ff00ff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 18px rgba(0,245,255,.55), 0 0 28px rgba(255,0,255,.35);
+  filter:drop-shadow(0 6px 16px rgba(0,0,0,.4));
+  user-select:none
+}
+
+/* ———————————————————————————————
+   بوم پس‌زمینه‌ی متحرک
+——————————————————————————————— */
+#bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+}
+
+/* ———————————————————————————————
+   کانتینر صفحه
+——————————————————————————————— */
+.wrap{
+  position:relative;z-index:2;
+  display:flex;gap:20px;align-items:flex-start;justify-content:center;
+  padding:10px 20px 40px;
+  width:100%;
+}
+
+/* ———————————————————————————————
+   پنل اصلی و سایدبار
+——————————————————————————————— */
+.panel{
+  flex:2;min-width:320px;max-width:860px;
+  background:linear-gradient(180deg,rgba(10,12,20,.68),rgba(10,12,20,.46));
+  border:1px solid var(--borderA);
+  border-radius:18px;padding:18px;
+  box-shadow:var(--shadow);backdrop-filter:blur(6px)
+}
+.sidebar{
+  flex:1;min-width:280px;max-width:380px;
+  background:linear-gradient(180deg,rgba(12,14,22,.68),rgba(12,14,22,.46));
+  border:1px solid var(--borderB);
+  border-radius:18px;padding:14px;
+  box-shadow:var(--shadow);backdrop-filter:blur(6px)
+}
+
+/* ———————————————————————————————
+   نوار بالا: قلب‌ها و خرید
+——————————————————————————————— */
+.topbar{
+  display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px
+}
+.hearts{
+  display:flex;gap:7px;flex-wrap:wrap;align-items:center;
+  max-width:100%;
+}
+.heart{
+  font-size:22px;filter:drop-shadow(0 3px 6px rgba(255,0,76,.4));
+  transition:transform .16s ease, opacity .16s ease
+}
+.heart.dead{opacity:.28;transform:scale(.88)}
+.infoText{opacity:.8;font-size:12px}
+
+/* ———————————————————————————————
+   دکمه‌های نئونی
+——————————————————————————————— */
+.btn{
+  position:relative;border:none;border-radius:14px;cursor:pointer;
+  padding:10px 14px;font-weight:800;
+  color:#001316;letter-spacing:.5px;
+  background:linear-gradient(90deg,#00f5ff 0%,#00ff88 50%,#00f5ff 100%);
+  box-shadow:0 8px 22px rgba(0,255,180,.25);
+  transition:transform .12s ease, filter .12s ease, box-shadow .12s ease;
+  user-select:none
+}
+.btn::before{
+  content:"";position:absolute;inset:-2px;border-radius:16px;
+  background:conic-gradient(from 180deg,#00f5ff,#00ff88,#ff00ff,#00f5ff);
+  filter:blur(10px);opacity:.35;z-index:-1
+}
+.btn:hover{transform:translateY(-2px);filter:saturate(1.15)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.55;cursor:not-allowed;filter:grayscale(.3)}
+
+.btn-buy{
+  padding:8px 12px;border-radius:12px;font-size:12px;
+  background:linear-gradient(90deg,#ff7f50,#ffdd55);
+  box-shadow:0 6px 18px rgba(255,140,0,.35);
+  color:#2b1700;letter-spacing:.2px
+}
+.btn-guess{
+  height:60px;font-size:22px;border-radius:14px;margin-top:10px;
+  background:linear-gradient(90deg,#00f5ff,#00ff88);
+  color:#001316
+}
+.btn-settings{font-size:12px;margin-top:10px}
+.btn-restart{
+  background:linear-gradient(90deg,#ff6bd6,#ffdd55);
+  color:#251000;border-radius:12px;padding:10px 14px
+}
+
+/* ———————————————————————————————
+   ورودی و نشانگر شمارش
+——————————————————————————————— */
+.inputRow{margin-top:12px;display:grid;grid-template-columns:1fr;gap:10px}
+.inputRow input[type="number"]{
+  height:54px;border-radius:12px;border:1px solid var(--borderA);
+  background:rgba(16,18,26,.7);color:var(--text);
+  padding:0 14px;font-size:18px;outline:none;
+  box-shadow:inset 0 0 18px rgba(0,255,136,.08)
+}
+.guessBadge{
+  display:inline-block;margin-right:8px;padding:4px 10px;border-radius:999px;
+  background:rgba(0,245,255,.14);color:var(--accent);font-size:12px
+}
+
+/* ———————————————————————————————
+   وضعیت پیام‌ها
+——————————————————————————————— */
+.status{
+  margin-top:10px;padding:12px;border-radius:12px;min-height:48px;
+  background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.18);
+  line-height:1.7
+}
+.status.good{background:rgba(50,255,126,.12);border-color:rgba(50,255,126,.35);color:var(--good)}
+.status.bad{background:rgba(255,59,59,.12);border-color:rgba(255,59,59,.35);color:var(--danger)}
+.status.warn{background:rgba(255,221,85,.14);border-color:rgba(255,221,85,.35);color:#d29b00}
+
+/* ———————————————————————————————
+   تنظیمات و کد جایزه
+——————————————————————————————— */
+.settingsCard{
+  display:none;margin-top:10px;padding:12px;border-radius:14px;
+  background:rgba(18,20,28,.7);border:1px solid var(--borderB)
+}
+.settingsCard h4{margin:0 0 8px 0;font-size:16px;color:#a8ffea}
+.settingsCard p{margin:4px 0;color:#cfeef6}
+.settingsRow{display:flex;gap:8px;margin-top:8px}
+.settingsRow input{
+  flex:1;height:42px;border-radius:10px;border:1px solid var(--borderA);
+  background:rgba(12,14,22,.6);color:var(--text);padding:0 12px
+}
+.settingsRow button{padding:10px 14px;border-radius:10px}
+
+/* ———————————————————————————————
+   امتیاز و شروع دوباره
+——————————————————————————————— */
+.final{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px
+}
+.scoreBox{
+  padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.18);min-height:44px
+}
+
+/* ———————————————————————————————
+   سایدبار: لیست حدس‌ها و منو
+——————————————————————————————— */
+.sidebar h3{
+  margin:0 0 10px 0;font-size:16px;font-weight:800;color:#a8ffea;letter-spacing:.4px
+}
+.guessList{
+  list-style:none;margin:0;padding:0;max-height:48vh;overflow:auto;
+  border:1px solid var(--borderA);border-radius:12px;background:rgba(255,255,255,.04)
+}
+.guessList li{
+  padding:8px 10px;border-bottom:1px dashed rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:space-between
+}
+.guessList li:last-child{border-bottom:none}
+.guessMeta{display:flex;gap:8px;align-items:center}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px}
+.badge-high{background:rgba(255,99,132,.2);color:#ff6384}
+.badge-low{background:rgba(54,162,235,.2);color:#36a2eb}
+.badge-ok{background:rgba(75,192,192,.2);color:#4bc0c0}
+.badge-warn{background:rgba(255,221,85,.22);color:#d29b00}
+
+.countBox{
+  margin-top:10px;padding:8px 10px;border-radius:12px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)
+}
+
+.menu{margin-top:14px;display:grid;gap:10px}
+.menuGroupTitle{opacity:.85;font-size:12px;margin-top:6px}
+.menuBtn{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;border-radius:12px;cursor:pointer;
+  color:#cfeef6;background:linear-gradient(180deg,rgba(14,16,24,.8),rgba(14,16,24,.6));
+  border:1px solid var(--borderB);
+  box-shadow:0 6px 16px rgba(0,0,0,.35);transition:.12s ease
+}
+.menuBtn:hover{transform:translateY(-2px)}
+.menuIcon{
+  width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:12px solid #00ff88;
+  filter:drop-shadow(0 0 6px rgba(0,255,136,.6))
+}
+.menuText{font-weight:800;letter-spacing:.4px}
+
+/* ———————————————————————————————
+   اسکرول‌بار سفارشی داخل لیست
+——————————————————————————————— */
+.sidebar .guessList::-webkit-scrollbar{width:10px}
+.sidebar .guessList::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,#00f5ff,#00ff88);border-radius:10px
+}
+
+/* ———————————————————————————————
+   ریسپانسیو
+——————————————————————————————— */
+@media(max-width:960px){
+  .wrap{flex-direction:column;align-items:stretch}
+}
+</style>
+</head>
+<body>
+<!-- بوم پس‌زمینه متحرک -->
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<!-- هدر با لوگو PRIVATE APK -->
+<div class="header">
+  <div class="logo">PRIVATE APK</div>
+</div>
+
+<!-- محتوای اصلی -->
+<div class="wrap">
+  <!-- پنل اصلی بازی -->
+  <div class="panel" aria-label="پنل بازی حدس عدد">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="hearts" id="hearts" aria-label="قلب‌ها"></div>
+        <span class="infoText">❤️ فرصت‌هایت</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-buy" id="buyBtn" aria-label="خرید قلب">🛒 خرید قلب</button>
+        <span class="infoText">حداکثر ۲ بار، حتی وقتی قلب‌ها پر هستند</span>
+      </div>
+    </div>
+
+    <div class="inputRow">
+      <input type="number" id="guessInput" placeholder="عدد بین ۱ تا ۲۵۰۰" inputmode="numeric" aria-label="ورودی حدس عدد" />
+      <button class="btn btn-guess" id="guessBtn" aria-label="ارسال حدس">
+        🎯 حدس بزن
+        <span class="guessBadge">حدس‌ها: <span id="guessCount">0</span></span>
+      </button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite">برای شروع، یک عدد حدس بزن.</div>
+
+    <button class="btn btn-settings" id="settingsBtn" aria-expanded="false">⚙️ تنظیمات</button>
+    <div class="settingsCard" id="settingsCard" aria-hidden="true">
+      <h4>درباره بازی</h4>
+      <p>این بازی توسط پارسا مجرد ساخته شده</p>
+      <p>کمک دبیران: استاد شاهمرادی و استاد طیب</p>
+
+      <h4 style="margin-top:10px;">کد جایزه</h4>
+      <div class="settingsRow">
+        <input type="text" id="bonusCode" placeholder="کد جایزه را وارد کن..." aria-label="ورودی کد جایزه" />
+        <button class="btn" id="bonusBtn">بررسی کد</button>
+      </div>
+      <p style="margin-top:6px;color:#9bd1ff">کد «parsa» صفحه را قرمز می‌کند، «reset» به حالت عادی برمی‌گرداند.</p>
+    </div>
+
+    <div class="final">
+      <div class="scoreBox" id="finalScore">امتیاز نهایی پس از پایان بازی نمایش داده می‌شود.</div>
+      <button class="btn btn-restart" id="restartBtn" style="display:none;">🔁 شروع دوباره</button>
+    </div>
+
+    <!-- فضای اضافه برای اسکرول طبیعی صفحه -->
+    <div style="height:120px"></div>
+  </div>
+
+  <!-- سایدبار: لیست حدس‌ها و کنترل رنگ‌ها -->
+  <div class="sidebar" aria-label="سایدبار لیست حدس‌ها">
+    <h3>لیست حدس‌ها</h3>
+    <ul class="guessList" id="guessList" aria-live="polite"></ul>
+    <div class="countBox">تعداد حدس‌ها: <strong id="sideGuessCount">0</strong></div>
+
+    <div class="menu">
+      <div class="menuGroupTitle">رنگ خطوط متحرک (شبکه):</div>
+      <div class="menuBtn" id="lineBlueBtn"><span class="menuIcon"></span><span class="menuText">آبی</span></div>
+      <div class="menuBtn" id="lineGreenBtn"><span class="menuIcon"></span><span class="menuText">سبز</span></div>
+      <div class="menuBtn" id="lineYellowBtn"><span class="menuIcon"></span><span class="menuText">زرد</span></div>
+
+      <div class="menuGroupTitle">رنگ پس‌زمینه پشت خطوط:</div>
+      <div class="menuBtn" id="bgBlueBtn"><span class="menuIcon"></span><span class="menuText">آبی</span></div>
+      <div class="menuBtn" id="bgGreenBtn"><span class="menuIcon"></span><span class="menuText">سبز</span></div>
+      <div class="menuBtn" id="bgYellowBtn"><span class="menuIcon"></span><span class="menuText">زرد</span></div>
+
+      <div class="menuGroupTitle">ابزارها:</div>
+      <div class="menuBtn" id="cycleBtn"><span class="menuIcon"></span><span class="menuText">🎨 چرخه خودکار رنگ خطوط</span></div>
+      <div class="menuBtn" id="hintBtn"><span class="menuIcon"></span><span class="menuText">💡 راهنمایی</span></div>
+      <div class="menuBtn" id="clearListBtn"><span class="menuIcon"></span><span class="menuText">🧹 پاک کردن لیست حدس‌ها</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ———————————————————————————————
+   پس‌زمینه‌ی نئونی متحرک (Canvas)
+——————————————————————————————— */
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+function resize(){canvas.width = window.innerWidth; canvas.height = window.innerHeight;}
+resize(); window.addEventListener('resize', resize);
+
+const nodes = [];
+const LINKS = 2; // تعداد اتصال‌های هر نود
+for(let i=0;i<120;i++){
+  nodes.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    dx: (Math.random()-0.5)*0.9,
+    dy: (Math.random()-0.5)*0.9,
+    r: 1 + Math.random()*2
+  });
+}
+
+/* حالت رنگ خطوط: 0 پیش‌فرض (آبی+سبز)، 1 آبی، 2 سبز، 3 زرد */
+let lineColorMode = 0;
+/* حالت رنگ پس‌زمینه: 0 پیش‌فرض (تیره)، 1 آبی، 2 سبز، 3 زرد */
+let bgColorMode = 0;
+/* چرخه‌ی خودکار خطوط */
+let cycleTimer = null;
+
+function setBgByMode(mode){
+  bgColorMode = mode;
+  if(mode===0) document.body.style.background = 'var(--bg)';
+  else if(mode===1) document.body.style.background = 'var(--bg-blue)';
+  else if(mode===2) document.body.style.background = 'var(--bg-green)';
+  else if(mode===3) document.body.style.background = 'var(--bg-yellow)';
+}
+
+function drawBG(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // خطوط شبکه‌ای بین نودهای نزدیک
+  for(let i=0;i<nodes.length;i++){
+    const a = nodes[i];
+    let nearest = [];
+    for(let j=0;j<nodes.length;j++){
+      if(i===j) continue;
+      const b = nodes[j];
+      const d = Math.hypot(a.x-b.x, a.y-b.y);
+      if(d<220) nearest.push({b, d});
+    }
+    nearest.sort((m,n)=>m.d-n.d);
+    nearest = nearest.slice(0, LINKS);
+    nearest.forEach(({b,d})=>{
+      const alpha = Math.max(0, 0.5 - d/220);
+      const grad = ctx.createLinearGradient(a.x,a.y,b.x,b.y);
+      if(lineColorMode===0){
+        grad.addColorStop(0,"rgba(0,245,255,"+alpha+")"); // آبی
+        grad.addColorStop(1,"rgba(0,255,136,"+alpha+")"); // سبز
+      }else if(lineColorMode===1){
+        grad.addColorStop(0,"rgba(0,160,255,"+alpha+")"); // آبی روشن
+        grad.addColorStop(1,"rgba(0,90,210,"+alpha+")");  // آبی تیره
+      }else if(lineColorMode===2){
+        grad.addColorStop(0,"rgba(0,255,160,"+alpha+")"); // سبز روشن
+        grad.addColorStop(1,"rgba(0,200,90,"+alpha+")");  // سبز تیره
+      }else{
+        grad.addColorStop(0,"rgba(255,255,120,"+alpha+")"); // زرد روشن
+        grad.addColorStop(1,"rgba(210,180,0,"+alpha+")");   // زرد تیره
+      }
+      ctx.strokeStyle = grad; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    });
+  }
+
+  // نقاط نورانی + حرکت
+  nodes.forEach(n=>{
+    n.x += n.dx; n.y += n.dy;
+    if(n.x<0||n.x>canvas.width) n.dx*=-1;
+    if(n.y<0||n.y>canvas.height) n.dy*=-1;
+
+    const g = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,12);
+    if(lineColorMode===0){
+      g.addColorStop(0,"rgba(0,245,255,.9)");
+      g.addColorStop(0.5,"rgba(0,255,136,.5)");
+    }else if(lineColorMode===1){
+      g.addColorStop(0,"rgba(0,160,255,.9)");
+      g.addColorStop(0.5,"rgba(0,90,210,.5)");
+    }else if(lineColorMode===2){
+      g.addColorStop(0,"rgba(0,255,160,.9)");
+      g.addColorStop(0.5,"rgba(0,200,90,.5)");
+    }else{
+      g.addColorStop(0,"rgba(255,255,120,.9)");
+      g.addColorStop(0.5,"rgba(210,180,0,.5)");
+    }
+    g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(n.x,n.y,n.r+1,0,Math.PI*2); ctx.fill();
+  });
+
+  requestAnimationFrame(drawBG);
+}
+drawBG();
+
+/* ———————————————————————————————
+   لاجیک بازی
+——————————————————————————————— */
+/* عدد هدف بین ۱ تا ۲۵۰۰ */
+let target = Math.floor(Math.random()*2500)+1;
+/* قلب‌ها: شروع با ۱۱؛ خرید قلب حتی وقتی کامل، فقط ۲ بار */
+let hearts = 11;
+let buyLeft = 2;
+/* شمارش حدس‌ها و امتیاز جاری */
+let guesses = 0;
+let score = 0;
+
+/* عناصر DOM */
+const heartsEl = document.getElementById('hearts');
+const buyBtn = document.getElementById('buyBtn');
+const guessInput = document.getElementById('guessInput');
+const guessBtn = document.getElementById('guessBtn');
+const statusEl = document.getElementById('status');
+const guessCountEl = document.getElementById('guessCount');
+const sideGuessCountEl = document.getElementById('sideGuessCount');
+const guessListEl = document.getElementById('guessList');
+const finalScoreEl = document.getElementById('finalScore');
+const restartBtn = document.getElementById('restartBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsCard = document.getElementById('settingsCard');
+const bonusBtn = document.getElementById('bonusBtn');
+const bonusCodeEl = document.getElementById('bonusCode');
+
+/* کنترل رنگ‌ها */
+const lineBlueBtn = document.getElementById('lineBlueBtn');
+const lineGreenBtn = document.getElementById('lineGreenBtn');
+const lineYellowBtn = document.getElementById('lineYellowBtn');
+const bgBlueBtn = document.getElementById('bgBlueBtn');
+const bgGreenBtn = document.getElementById('bgGreenBtn');
+const bgYellowBtn = document.getElementById('bgYellowBtn');
+const cycleBtn = document.getElementById('cycleBtn');
+const hintBtn = document.getElementById('hintBtn');
+const clearListBtn = document.getElementById('clearListBtn');
+
+/* رندر قلب‌ها: به تعداد hearts واقعی (ممکن است با خرید به ۱۲ یا ۱۳ برسد) */
+function renderHearts(){
+  heartsEl.innerHTML = '';
+  for(let i=0;i<hearts;i++){
+    const s = document.createElement('span');
+    s.className = 'heart';
+    s.textContent = '❤️';
+    heartsEl.appendChild(s);
+  }
+}
+renderHearts();
+
+/* بروزرسانی شمارنده‌ها */
+function updateCounts(){
+  guessCountEl.textContent = guesses.toString();
+  sideGuessCountEl.textContent = guesses.toString();
+}
+
+/* افزودن حدس به لیست با برچسب */
+function addGuessToList(val, relation){
+  const li = document.createElement('li');
+  const left = document.createElement('div');
+  left.className = 'guessMeta';
+  const num = document.createElement('strong'); num.textContent = val.toString();
+  const badge = document.createElement('span'); badge.className = 'badge';
+
+  if(relation==='ok'){
+    badge.classList.add('badge-ok'); badge.textContent='✅ درست';
+  }else if(relation==='high'){
+    badge.classList.add('badge-high'); badge.textContent='⬆️ حدس شما بزرگ‌تر از عدد هدف (برو پایین‌تر)';
+  }else if(relation==='low'){
+    badge.classList.add('badge-low'); badge.textContent='⬇️ حدس شما کوچک‌تر از عدد هدف (برو بالاتر)';
+  }else if(relation==='warn'){
+    badge.classList.add('badge-warn'); badge.textContent='🟨 خارج از محدوده (۱ تا ۲۵۰۰)';
+  }
+
+  left.appendChild(num); left.appendChild(badge);
+  const right = document.createElement('span');
+  right.style.opacity = .7; right.textContent = '#'+guesses;
+  li.appendChild(left); li.appendChild(right);
+  guessListEl.appendChild(li);
+  guessListEl.scrollTop = guessListEl.scrollHeight;
+}
+
+/* نمایش وضعیت */
+function setStatus(type, text){
+  statusEl.className = 'status ' + (type||'');
+  statusEl.textContent = text;
+}
+
+/* پایان بازی و شروع دوباره */
+function checkGameOver(win=false){
+  if(win){
+    setStatus('good','🎉 درست حدس زدی! تبریک!');
+    endGame(true);
+    return true;
+  }
+  if(hearts<=0){
+    setStatus('bad','💀 قلب‌هات تموم شد!');
+    endGame(false);
+    return true;
+  }
+  return false;
+}
+function endGame(win){
+  const final = win ? (hearts*10 - guesses*2) : (guesses*-5);
+  score = final;
+  finalScoreEl.textContent = 'امتیاز نهایی: ' + final;
+  restartBtn.style.display = 'inline-block';
+  guessBtn.disabled = true;
+  guessInput.disabled = true;
+  buyBtn.disabled = true;
+}
+function restartGame(){
+  target = Math.floor(Math.random()*2500)+1;
+  hearts = 11; buyLeft = 2; guesses = 0; score = 0;
+  renderHearts(); updateCounts();
+  guessListEl.innerHTML = '';
+  setStatus('', 'برای شروع، یک عدد حدس بزن.');
+  finalScoreEl.textContent = 'امتیاز نهایی پس از پایان بازی نمایش داده می‌شود.';
+  restartBtn.style.display = 'none';
+  guessBtn.disabled = false;
+  guessInput.disabled = false;
+  buyBtn.disabled = false;
+  /* اگر کد parsa صفحه را قرمز کرده بود، به حالت رنگ پس‌زمینه انتخاب‌شده برگرد */
+  setBgByMode(bgColorMode);
+}
+
+/* خرید قلب: حتی وقتی قلب‌ها کامل‌اند، اما فقط ۲ بار */
+function buyHeart(){
+  if(buyLeft<=0){
+    setStatus('warn','🟨 خرید قلب محدود است! فقط ۲ بار مجاز بود.');
+    return;
+  }
+  buyLeft -= 1;
+  hearts += 1;
+  renderHearts();
+  setStatus('', '❤️ یک قلب اضافه شد. فرصت‌هایت بیشتر شد! (خریدهای باقی‌مانده: '+buyLeft+')');
+}
+
+/* حدس زدن — بدون باگ: پیام‌ها دقیق هستند */
+function makeGuess(){
+  const raw = guessInput.value.trim();
+  const val = parseInt(raw, 10);
+  guessInput.value = ''; // پاک شدن عدد قبلی بعد از حدس
+
+  if(isNaN(val)){
+    setStatus('warn','🟨 لطفاً یک عدد معتبر وارد کن.');
+    return;
+  }
+
+  /* خارج از محدوده → کارت زرد + امتیاز منفی + کم شدن قلب + ثبت حدس با برچسب warn */
+  if(val<1 || val>2500){
+    hearts = Math.max(0, hearts-1);
+    renderHearts();
+    guesses += 1;
+    updateCounts();
+    addGuessToList(val, 'warn');
+    setStatus('warn','🟨 کارت زرد! عدد باید بین ۱ تا ۲۵۰۰ باشد. یک قلب کم شد و کمی امتیاز منفی گرفتی.');
+    score -= 3;
+    if(checkGameOver(false)) return;
+    return;
+  }
+
+  /* داخل محدوده */
+  guesses += 1;
+  updateCounts();
+
+  if(val === target){
+    addGuessToList(val,'ok');
+    setStatus('good','🎯 عالی! دقیقاً درست حدس زدی.');
+    checkGameOver(true);
+    return;
+  }
+
+  /* حدس اشتباه → کم شدن قلب و پیام درست
+     اگر val > target: حدس بزرگ‌تر از هدف → باید پایین‌تر بروی
+     اگر val < target: حدس کوچک‌تر از هدف → باید بالاتر بروی */
+  hearts = Math.max(0, hearts-1);
+  renderHearts();
+  if(val > target){
+    addGuessToList(val, 'high');
+    setStatus('bad','⬆️ حدست از عدد هدف بزرگ‌تره — عدد پایین‌تره.');
+  }else{
+    addGuessToList(val, 'low');
+    setStatus('bad','⬇️ حدست از عدد هدف کوچک‌تره — عدد بالاتره.');
+  }
+  if(checkGameOver(false)) return;
+}
+
+/* تنظیمات و کد جایزه — parsa / reset */
+function toggleSettings(){
+  const open = settingsCard.style.display === 'block';
+  settingsCard.style.display = open ? 'none' : 'block';
+  settingsBtn.setAttribute('aria-expanded', (!open).toString());
+  settingsCard.setAttribute('aria-hidden', open.toString());
+}
+function checkBonus(){
+  const code = bonusCodeEl.value.trim().toLowerCase();
+  if(code === 'parsa'){
+    document.body.style.background = 'red';
+    setStatus('good','🎁 کد جایزه فعال شد! صفحه قرمز شد.');
+  }else if(code === 'reset'){
+    setBgByMode(bgColorMode);
+    setStatus('', '🔄 صفحه به حالت عادی برگشت.');
+  }else{
+    setStatus('warn','🟨 کد صحیح نیست.');
+  }
+}
+
+/* راهنمایی و ابزارها */
+function showHint(){
+  setStatus('', '💡 راهنمایی: بازه‌ی درست ۱ تا ۲۵۰۰ است. خارج از این محدوده کارت زرد می‌گیری و یک قلب از دست می‌دهی.');
+}
+function clearList(){
+  guessListEl.innerHTML = '';
+  setStatus('', '🧹 لیست حدس‌ها پاک شد.');
+}
+
+/* کنترل رنگ خطوط و پس‌زمینه */
+function setLineMode(mode){
+  lineColorMode = mode;
+}
+function toggleCycle(){
+  if(cycleTimer){
+    clearInterval(cycleTimer);
+    cycleTimer = null;
+    setStatus('', '⏹️ چرخه خودکار رنگ خطوط متوقف شد.');
+  }else{
+    cycleTimer = setInterval(()=>{
+      lineColorMode = (lineColorMode + 1) % 4; // 0→1→2→3→0
+    }, 1500);
+    setStatus('', '▶️ چرخه خودکار رنگ خطوط فعال شد.');
+  }
+}
+
+/* رویدادها */
+buyBtn.addEventListener('click', buyHeart);
+guessBtn.addEventListener('click', makeGuess);
+settingsBtn.addEventListener('click', toggleSettings);
+bonusBtn.addEventListener('click', checkBonus);
+restartBtn.addEventListener('click', restartGame);
+
+/* رنگ خطوط */
+lineBlueBtn.addEventListener('click', ()=>{ setLineMode(1); setStatus('', '🎨 رنگ خطوط: آبی'); });
+lineGreenBtn.addEventListener('click', ()=>{ setLineMode(2); setStatus('', '🎨 رنگ خطوط: سبز'); });
+lineYellowBtn.addEventListener('click', ()=>{ setLineMode(3); setStatus('', '🎨 رنگ خطوط: زرد'); });
+
+/* رنگ پس‌زمینه پشت خطوط */
+bgBlueBtn.addEventListener('click', ()=>{ setBgByMode(1); setStatus('', '🖼️ رنگ پس‌زمینه: آبی'); });
+bgGreenBtn.addEventListener('click', ()=>{ setBgByMode(2); setStatus('', '🖼️ رنگ پس‌زمینه: سبز'); });
+bgYellowBtn.addEventListener('click', ()=>{ setBgByMode(3); setStatus('', '🖼️ رنگ پس‌زمینه: زرد'); });
+
+/* چرخه خودکار */
+cycleBtn.addEventListener('click', toggleCycle);
+
+/* ابزارها */
+hintBtn.addEventListener('click', showHint);
+clearListBtn.addEventListener('click', clearList);
+
+/* کلید Enter = حدس */
+guessInput.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !guessBtn.disabled) makeGuess();
+});
+
+/* جلوگیری از انتخاب متن تصادفی روی موبایل (خارج از منطق اصلی) */
+document.addEventListener('touchstart',()=>{}, {passive:true});
+</script>
+</body>
+</html>
